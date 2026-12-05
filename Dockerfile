@@ -15,6 +15,13 @@ RUN a2enmod $(cat /etc/apache_modules)
 
 COPY php.ini $PHP_INI_DIR/conf.d/custom.ini
 
+COPY apache-security.conf /etc/apache2/conf-available/zz-security.conf
+RUN a2enconf zz-security
+
+# The base image makes the document root writable for everyone (1777, owner www-data); the apps' files belong to root,
+# so the web server can't change or add any
+RUN chown root:root /var/www/html && chmod 755 /var/www/html
+
 RUN apt-get update && apt-get -y install locales && \
     echo "de_DE ISO-8859-1" >>/etc/locale.gen && \
     echo "de_DE.UTF-8 UTF-8" >>/etc/locale.gen && \
