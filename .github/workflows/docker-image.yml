@@ -66,7 +66,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # A pull request in each app with the new digest (.github/runtime-update.sh); only for builds of main
+  # A pull request in each app (repository names) with the new digest (.github/runtime-update.sh); only for builds of main
   update-apps:
     name: Update ${{ matrix.repo }}
     needs: docker
@@ -80,7 +80,7 @@ jobs:
       matrix:
         repo:
           - wkstats
-          - wkqb-web
+          - wkqb # wkqb-web
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
