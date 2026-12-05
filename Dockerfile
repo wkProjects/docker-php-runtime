@@ -1,7 +1,7 @@
 # A stage of its own, so Dependabot updates the installer like the PHP image
 FROM mlocati/php-extension-installer:2.13.4 AS extension-installer
 
-FROM php:8.5.13-apache
+FROM php:8.6.0-apache
 
 COPY --from=extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 
