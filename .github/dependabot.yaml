@@ -11,3 +11,16 @@ updates:
       interval: "daily"
     cooldown:
       default-days: 7
+    groups:
+      # Docker's build actions (metadata, buildx, login, build-push) in one PR
+      docker:
+        patterns:
+          - "docker/*"
+
+  # The PHP base image in the Dockerfile
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    cooldown:
+      default-days: 7
