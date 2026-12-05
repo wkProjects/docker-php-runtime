@@ -12,10 +12,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   docker:
+    name: Build and push image
     permissions:
-      packages: write
+      packages: write # push the image to GHCR
       contents: read
     runs-on: ubuntu-latest
     steps:
