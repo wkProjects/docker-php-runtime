@@ -1,0 +1,31 @@
+name: PHP update
+
+# Dependabot only does the PHP patch updates (.github/dependabot.yaml). This opens the pull request for the next
+# minor/major version, once the image builds with it (all extensions support it).
+on:
+  schedule:
+    - cron: '17 4 * * 1' # Mondays
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  php-update:
+    name: Check the next PHP version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the update branch
+      pull-requests: write # open the pull request
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build with the next PHP version and open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/php-update.sh

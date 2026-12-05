@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Moves the Dockerfile to the next PHP minor/major version in a pull request, but only once the image builds with it,
+# i.e. once all extensions in php_extensions support it. Dependabot ignores these updates and only does the patch
+# updates (.github/dependabot.yaml). Runs from php-update.yml; needs GH_TOKEN and GITHUB_REPOSITORY.
+# DRY_RUN=1: only builds and shows the change, without pushing or opening the pull request.
+set -euo pipefail
+
+current=$(sed -n 's/^FROM php:\([0-9][0-9.]*\)-apache$/\1/p' Dockerfile)
+if [[ -z $current ]]; then
+    echo "::error::No 'FROM php:X.Y.Z-apache' line in the Dockerfile"
+    exit 1
+fi
+IFS=. read -r major minor _ <<<"$current"
+
+next=
+for candidate in "$major.$((minor + 1))" "$((major + 1)).0"; do
+    if docker manifest inspect "php:$candidate-apache" >/dev/null 2>&1; then
+        next=$candidate
+        break
+    fi
+done
+if [[ -z $next ]]; then
+    echo "No PHP version after $current yet"
+    exit 0
+fi
+
+version=$(docker run --rm --pull always "php:$next-apache" php -r 'echo PHP_VERSION;')
+branch="php-update/$next"
+from="FROM php:$version-apache"
+title="Bump php from $current-apache to $version-apache"
+
+# The pull request is already up to date: don't build it again
+if [[ -z ${DRY_RUN:-} ]] &&
+    gh api "repos/$GITHUB_REPOSITORY/contents/Dockerfile?ref=$branch" -H 'Accept: application/vnd.github.raw' 2>/dev/null |
+    grep -qxF "$from"; then
+    echo "$branch already moves to PHP $version"
+    exit 0
+fi
+
+sed -i "s/^FROM php:${current//./\\.}-apache\$/$from/" Dockerfile
+if ! docker build --pull --progress=plain .; then
+    echo "::notice::PHP $version doesn't build yet (see the log above), so there's no pull request"
+    git checkout -- Dockerfile
+    exit 0
+fi
+
+if [[ -n ${DRY_RUN:-} ]]; then
+    echo "DRY_RUN: would push $branch and open \"$title\":"
+    git diff
+    git checkout -- Dockerfile
+    exit 0
+fi
+
+# The github-actions[bot] account: {id}+{login}@users.noreply.github.com, see https://api.github.com/users/github-actions%5Bbot%5D
+git config user.name 'github-actions[bot]'
+git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+git switch -c "$branch"
+git commit -q -m "$title" Dockerfile
+auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force origin "HEAD:refs/heads/$branch"
+
+body="The image builds with PHP $version and all extensions in \`php_extensions\`.
+
+Changes: https://www.php.net/ChangeLog-${version%%.*}.php#$version
+
+Opened by \`.github/php-update.sh\` (php-update.yml). Dependabot only does the patch updates."
+pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number // empty')
+if [[ -n $pr ]]; then
+    gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+else
+    gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --title "$title" --body "$body"
+fi

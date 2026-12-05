@@ -24,3 +24,7 @@ updates:
       interval: "daily"
     cooldown:
       default-days: 7
+    ignore:
+      # New PHP minor/major versions come from php-update.yml, once all extensions build with them
+      - dependency-name: "php"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
