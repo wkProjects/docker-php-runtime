@@ -1,6 +1,6 @@
 FROM php:8.5.13-apache
 
-ARG EXTENSION_INSTALLER_VERSION=2.12.3
+ARG EXTENSION_INSTALLER_VERSION=2.13.4
 ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/download/${EXTENSION_INSTALLER_VERSION}/install-php-extensions /usr/local/bin/
 
 COPY php_extensions /etc/php_extensions
