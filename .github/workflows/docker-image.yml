@@ -5,8 +5,6 @@ on:
   pull_request:
     branches:
       - main
-  schedule:
-    - cron: '57 1 * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,6 +21,8 @@ jobs:
       packages: write # push the image to GHCR
       contents: read
     runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.docker_build.outputs.digest }}
     steps:
       -
         name: Checkout
@@ -65,3 +65,41 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # A pull request in each app (repository names) with the new digest (.github/runtime-update.sh); only for builds of main
+  update-apps:
+    name: Update ${{ matrix.repo }}
+    needs: docker
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Holds the private key of the runtime-update GitHub App; can only be used from main
+    environment: runtime-update
+    permissions: {} # the app's token does the work, in the app's repository
+    strategy:
+      fail-fast: false
+      matrix:
+        repo:
+          - wkstats
+          - wkqb # wkqb-web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get a token for ${{ matrix.repo }}
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RUNTIME_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RUNTIME_UPDATE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ matrix.repo }}
+          permission-contents: write # commit to the runtime-update branch
+          permission-pull-requests: write # open the pull request
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_REPO: ${{ github.repository_owner }}/${{ matrix.repo }}
+          DIGEST: ${{ needs.docker.outputs.digest }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: bash .github/runtime-update.sh
