@@ -17,13 +17,12 @@ updates:
         patterns:
           - "docker/*"
 
-  # The PHP base image in the Dockerfile
-  - package-ecosystem: "docker"
+  # The PHP base image in the Dockerfile. No cooldown: new digests of the same tag are mostly (Debian) security updates,
+  # and they should reach the apps right away; every build of main opens a pull request there anyway
+  - package-ecosystem: "docker" # zizmor: ignore[dependabot-cooldown]
     directory: "/"
     schedule:
       interval: "daily"
-    cooldown:
-      default-days: 7
     ignore:
       # New PHP minor/major versions come from php-update.yml, once all extensions build with them
       - dependency-name: "php"
