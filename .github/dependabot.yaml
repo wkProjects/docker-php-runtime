@@ -25,5 +25,5 @@ updates:
       interval: "daily"
     ignore:
       # New PHP minor/major versions come from php-update.yml, once all extensions build with them
-      - dependency-name: "php"
+      - dependency-name: "amd64/php"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]

@@ -5,16 +5,17 @@
 # DRY_RUN=1: only builds and shows the change, without pushing or opening the pull request.
 set -euo pipefail
 
-current=$(sed -n -E 's/^FROM php:([0-9][0-9.]*)-apache(@sha256:[0-9a-f]{64})?$/\1/p' Dockerfile)
+image=amd64/php # as in the Dockerfile
+current=$(sed -n -E "s|^FROM $image:([0-9][0-9.]*)-apache(@sha256:[0-9a-f]{64})?\$|\1|p" Dockerfile)
 if [[ -z $current ]]; then
-    echo "::error::No 'FROM php:X.Y.Z-apache@sha256:...' line in the Dockerfile"
+    echo "::error::No 'FROM $image:X.Y.Z-apache@sha256:...' line in the Dockerfile"
     exit 1
 fi
 IFS=. read -r major minor _ <<<"$current"
 
 next=
 for candidate in "$major.$((minor + 1))" "$((major + 1)).0"; do
-    if docker manifest inspect "php:$candidate-apache" >/dev/null 2>&1; then
+    if docker manifest inspect "$image:$candidate-apache" >/dev/null 2>&1; then
         next=$candidate
         break
     fi
@@ -24,11 +25,11 @@ if [[ -z $next ]]; then
     exit 0
 fi
 
-version=$(docker run --rm --pull always "php:$next-apache" php -r 'echo PHP_VERSION;')
+version=$(docker run --rm --pull always "$image:$next-apache" php -r 'echo PHP_VERSION;')
 # Pinned by digest like the current version, so Dependabot keeps updating it
-digest=$(docker buildx imagetools inspect "php:$version-apache" --format '{{json .Manifest}}' | jq -r .digest)
+digest=$(docker buildx imagetools inspect "$image:$version-apache" --format '{{json .Manifest}}' | jq -r .digest)
 branch="php-update/$next"
-from="FROM php:$version-apache@$digest"
+from="FROM $image:$version-apache@$digest"
 title="Bump php from $current-apache to $version-apache"
 
 # The pull request is already up to date: don't build it again
@@ -39,7 +40,7 @@ if [[ -z ${DRY_RUN:-} ]] &&
     exit 0
 fi
 
-sed -i -E "s/^FROM php:${current//./\\.}-apache(@sha256:[0-9a-f]{64})?\$/$from/" Dockerfile
+sed -i -E "s|^FROM $image:${current//./\\.}-apache(@sha256:[0-9a-f]{64})?\$|$from|" Dockerfile
 if ! docker build --pull --progress=plain .; then
     echo "::notice::PHP $version doesn't build yet (see the log above), so there's no pull request"
     git checkout -- Dockerfile

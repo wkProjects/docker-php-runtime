@@ -3,7 +3,9 @@ FROM mlocati/php-extension-installer:2.13.4 AS extension-installer
 
 # Pinned by digest, so a rebuild under the same tag (Debian security updates) arrives as a Dependabot pull request too;
 # every build of main then opens pull requests in the apps (.github/runtime-update.sh)
-FROM php:8.5.13-apache@sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1
+# amd64/php instead of php: the same image, but new PHP versions are available there earlier (php: is only published
+# after the images of the single architectures)
+FROM amd64/php:8.5.14-apache@sha256:384ab4f9dc75e90dbb8df7e66f75a27603d203fe86b9eb607de176cd219353c8
 
 COPY --from=extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 
