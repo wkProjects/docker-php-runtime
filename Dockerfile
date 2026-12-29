@@ -5,7 +5,7 @@ FROM ghcr.io/mlocati/install-php-extensions:0.14.1@sha256:62387ec48bd0e92fb0f947
 # every build of main then opens pull requests in the apps (.github/runtime-update.sh)
 # amd64/php instead of php: the same image, but new PHP versions are available there earlier (php: is only published
 # after the images of the single architectures)
-FROM amd64/php:8.5.14-apache@sha256:2df6cb54fcaaf81a867c9d3c016b904691644e818da658122d43df7bdb3798bf
+FROM amd64/php:8.6.1-apache@sha256:e9bd386def27efa2a614977afda05a409ca5ea449be3186ff2df65cd12f9ee2f
 
 COPY --from=extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 
