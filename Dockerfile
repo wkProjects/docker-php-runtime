@@ -1,5 +1,5 @@
 # A stage of its own, so Dependabot updates the installer like the PHP image
-FROM mlocati/php-extension-installer:2.13.4 AS extension-installer
+FROM ghcr.io/mlocati/install-php-extensions:0.14.1 AS extension-installer
 
 # Pinned by digest, so a rebuild under the same tag (Debian security updates) arrives as a Dependabot pull request too;
 # every build of main then opens pull requests in the apps (.github/runtime-update.sh)
