@@ -32,11 +32,30 @@ branch="php-update/$next"
 from="FROM $image:$version-apache@$digest"
 title="Bump php from $current-apache to $version-apache"
 
-# The pull request is already up to date: don't build it again
+open_pull_request() {
+    local body pr
+    body="The image builds with PHP $version and all extensions in \`php_extensions\`.
+
+Changes: https://www.php.net/ChangeLog-${version%%.*}.php#$version
+
+Opened by \`.github/php-update.sh\` (php-update.yml). Dependabot only does the patch updates."
+    pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number // empty')
+    if [[ -n $pr ]]; then
+        gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+    else
+        gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --title "$title" --body "$body"
+    fi
+}
+
+# The branch is already up to date: don't build it again. It has no pull request if opening that failed in an earlier run;
+# a closed one isn't opened again
 if [[ -z ${DRY_RUN:-} ]] &&
     gh api "repos/$GITHUB_REPOSITORY/contents/Dockerfile?ref=$branch" -H 'Accept: application/vnd.github.raw' 2>/dev/null |
     grep -qxF "$from"; then
     echo "$branch already moves to PHP $version"
+    if [[ $(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state all --json number --jq length) == 0 ]]; then
+        open_pull_request
+    fi
     exit 0
 fi
 
@@ -62,14 +81,4 @@ git commit -q -m "$title" Dockerfile
 auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
 git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force origin "HEAD:refs/heads/$branch"
 
-body="The image builds with PHP $version and all extensions in \`php_extensions\`.
-
-Changes: https://www.php.net/ChangeLog-${version%%.*}.php#$version
-
-Opened by \`.github/php-update.sh\` (php-update.yml). Dependabot only does the patch updates."
-pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number // empty')
-if [[ -n $pr ]]; then
-    gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
-else
-    gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --title "$title" --body "$body"
-fi
+open_pull_request
