@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Moves the Dockerfile to the next PHP minor/major version in a pull request, but only once the image builds with it,
 # i.e. once all extensions in php_extensions support it. Dependabot ignores these updates and only does the patch
-# updates (.github/dependabot.yaml). Runs from php-update.yml; needs GH_TOKEN and GITHUB_REPOSITORY.
+# updates (.github/dependabot.yaml). Runs from php-update.yml; needs GH_TOKEN (a token of the runtime-update
+# GitHub App for this repository) and GITHUB_REPOSITORY.
 # DRY_RUN=1: only builds and shows the change, without pushing or opening the pull request.
 set -euo pipefail
 

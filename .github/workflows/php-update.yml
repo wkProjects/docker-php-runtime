@@ -17,15 +17,25 @@ jobs:
   php-update:
     name: Check the next PHP version
     runs-on: ubuntu-latest
+    # Holds the private key of the runtime-update GitHub App; can only be used from main
+    environment: runtime-update
     permissions:
-      contents: write # push the update branch
-      pull-requests: write # open the pull request
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Not github.token: the organization doesn't allow GitHub Actions to open pull requests, and they wouldn't start CI
+      - name: Get a token for this repository
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RUNTIME_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RUNTIME_UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write # push the update branch
+          permission-pull-requests: write # open the pull request
       - name: Build with the next PHP version and open a pull request
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: bash .github/php-update.sh
