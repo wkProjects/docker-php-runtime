@@ -5,7 +5,7 @@ FROM mlocati/php-extension-installer:2.13.4 AS extension-installer
 # every build of main then opens pull requests in the apps (.github/runtime-update.sh)
 # amd64/php instead of php: the same image, but new PHP versions are available there earlier (php: is only published
 # after the images of the single architectures)
-FROM amd64/php:8.5.14-apache@sha256:384ab4f9dc75e90dbb8df7e66f75a27603d203fe86b9eb607de176cd219353c8
+FROM amd64/php:8.5.14-apache@sha256:2df6cb54fcaaf81a867c9d3c016b904691644e818da658122d43df7bdb3798bf
 
 COPY --from=extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 
